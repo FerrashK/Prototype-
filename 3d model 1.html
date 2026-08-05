@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Alex Rivera — Software Developer</title>
+<meta name="description" content="Portfolio and resume of Alex Rivera, full-stack software developer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171b22; --panel-soft:rgba(23,27,34,0.88);
+    --ink:#eee9df; --ink-dim:#9aa0ab; --line:rgba(238,233,223,0.14);
+    --cyan:#63e6d4; --amber:#f5b25e;
+    --mono:'JetBrains Mono',monospace; --display:'Space Grotesk',sans-serif; --body:'Inter',sans-serif;
+    --radius:14px;
+    --sat:env(safe-area-inset-top,0px); --sar:env(safe-area-inset-right,0px);
+    --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px);
+  }
+  html[data-theme="light"]{
+    --bg:#f4f1ea; --panel:#ffffff; --panel-soft:rgba(255,255,255,0.92);
+    --ink:#1b1d1f; --ink-dim:#5c5f63; --line:rgba(27,29,31,0.14);
+    --cyan:#0f8f80; --amber:#b5731a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%; height:100dvh;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink); font-family:var(--body);
+    -webkit-font-smoothing:antialiased; overflow:hidden; overscroll-behavior:none;
+    transition:background .5s ease, color .5s ease;
+  }
+  a{color:inherit;}
+  ::selection{background:var(--cyan); color:#08110f;}
+  button{font:inherit;}
+
+  header{
+    position:fixed; top:0; left:0; right:0; z-index:60;
+    height:calc(64px + var(--sat)); padding-top:var(--sat);
+    display:flex; align-items:center; justify-content:space-between;
+    padding-left:max(1rem, var(--sal) + .75rem); padding-right:max(1rem, var(--sar) + .75rem);
+    background:linear-gradient(to bottom, rgba(15,17,21,0.78), rgba(15,17,21,0));
+    pointer-events:none;
+  }
+  html[data-theme="light"] header{background:linear-gradient(to bottom, rgba(244,241,234,0.85), rgba(244,241,234,0));}
+  header > *{pointer-events:auto;}
+  .logo{font-family:var(--mono); font-size:clamp(0.78rem,2.6vw,0.92rem); display:flex; align-items:center; gap:.45rem; cursor:pointer; background:none; border:none; color:var(--ink); padding:.3rem 0; white-space:nowrap;}
+  .logo .dot{width:7px;height:7px;border-radius:50%; background:var(--cyan); box-shadow:0 0 8px var(--cyan); flex:none;}
+  nav.links{display:flex; gap:clamp(.8rem,2.4vw,1.9rem); font-family:var(--mono); font-size:0.82rem;}
+  nav.links button{
+    background:none; border:none; cursor:pointer; color:var(--ink-dim); padding:.4rem 0;
+    position:relative; transition:color .2s ease; white-space:nowrap;
+  }
+  nav.links button::after{content:'';position:absolute;left:0;bottom:-3px;height:1px;width:0;background:var(--cyan);transition:width .25s ease;}
+  nav.links button:hover,nav.links button.active{color:var(--ink);}
+  nav.links button.active::after,nav.links button:hover::after{width:100%;}
+  .menu-btn{display:none; background:none; border:none; color:var(--ink); font-size:1.5rem; cursor:pointer; padding:.2rem .3rem; line-height:1;}
+
+  .stage{position:fixed; inset:0; width:100%; height:100%; height:100dvh;}
+  #scene-canvas{position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; touch-action:none;}
+
+  .intro{
+    position:absolute; left:max(1rem, var(--sal) + .75rem);
+    right:max(1rem, var(--sar) + .75rem);
+    bottom:max(1.5rem, var(--sab) + 1.25rem); z-index:5;
+    max-width:min(560px,92vw); transition:opacity .5s ease, transform .5s ease;
+    display:flex; flex-direction:column; gap:.85rem;
+  }
+  .intro.hidden{opacity:0; transform:translateY(14px); pointer-events:none;}
+  .eyebrow{font-family:var(--mono); font-size:clamp(0.72rem,2vw,0.82rem); color:var(--cyan); display:flex; align-items:center; gap:.5rem;}
+  .eyebrow .cursor{display:inline-block; width:6px; height:1em; background:var(--cyan); animation:blink 1s steps(1) infinite; flex:none;}
+  @keyframes blink{50%{opacity:0;}}
+  h1.hero-title{
+    font-family:var(--display); font-weight:600; margin:0; letter-spacing:-0.02em;
+    font-size:clamp(1.5rem,5.6vw,3.1rem); line-height:1.06; max-width:16ch;
+  }
+  .hero-sub{font-family:var(--body); color:var(--ink-dim); font-size:clamp(.85rem,2vw,1.05rem); max-width:44ch; margin:0;}
+  .hint{font-family:var(--mono); font-size:clamp(0.68rem,1.8vw,0.75rem); color:var(--ink-dim); display:flex; align-items:center; gap:.5rem;}
+  .hint i{display:inline-block; animation:point 1.6s ease-in-out infinite; font-style:normal;}
+  @keyframes point{0%,100%{transform:translateX(0);}50%{transform:translateX(4px);}}
+
+  .obj-panel{
+    position:absolute; z-index:8; background:var(--panel-soft); backdrop-filter:blur(10px);
+    border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 20px 50px rgba(0,0,0,0.35);
+    opacity:0; transform:translateY(16px) scale(.98); pointer-events:none;
+    transition:opacity .45s ease, transform .45s ease;
+    max-height:min(64vh,520px); overflow-y:auto; -webkit-overflow-scrolling:touch;
+  }
+  .obj-panel.active{opacity:1; transform:translateY(0) scale(1); pointer-events:auto;}
+  .obj-panel .p-head{
+    display:flex; align-items:center; justify-content:space-between; gap:1rem;
+    padding:.9rem 1.1rem; border-bottom:1px solid var(--line); position:sticky; top:0;
+    background:var(--panel-soft); backdrop-filter:blur(10px);
+  }
+  .obj-panel .p-head .p-title{font-family:var(--mono); font-size:0.76rem; color:var(--ink-dim); display:flex; gap:.5rem; align-items:center;}
+  .obj-panel .p-head .p-title .tdot{width:8px;height:8px;border-radius:50%; flex:none;}
+  .td-r{background:#e0605a;} .td-y{background:#e0b25a;} .td-g{background:#57c78b;}
+  .obj-panel .p-close{background:none; border:none; color:var(--ink-dim); cursor:pointer; font-size:1.1rem; line-height:1; padding:.3rem .4rem;}
+  .obj-panel .p-close:hover{color:var(--ink);}
+  .obj-panel .p-body{padding:1.1rem 1.2rem 1.4rem;}
+
+  #panel-about{left:max(1rem, var(--sal) + .75rem); top:calc(64px + var(--sat) + 12px); width:min(360px,90vw);}
+  #panel-screen{left:50%; top:calc(64px + var(--sat) + 6px); width:min(560px,92vw); transform:translate(-50%,16px) scale(.98);}
+  #panel-screen.active{transform:translate(-50%,0) scale(1);}
+  #panel-contact{right:max(1rem, var(--sar) + .75rem); bottom:max(1rem, var(--sab) + .75rem); width:min(320px,90vw);}
+
+  .about-text p{color:var(--ink-dim); line-height:1.65; font-size:0.9rem; margin:0 0 .8rem;}
+  .about-text strong{color:var(--ink); font-weight:500;}
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:.9rem;}
+  .stat{background:var(--panel); padding:.8rem .85rem;}
+  .stat b{font-family:var(--display); font-size:1.2rem; display:block;}
+  .stat span{font-family:var(--mono); font-size:0.66rem; color:var(--ink-dim);}
+
+  .tab-row{display:flex; gap:.35rem; padding:.7rem 1rem 0; overflow-x:auto;}
+  .tab-btn{
+    font-family:var(--mono); font-size:0.72rem; padding:.4rem .7rem; border-radius:8px 8px 0 0;
+    background:none; border:1px solid var(--line); border-bottom:none; color:var(--ink-dim); cursor:pointer;
+    white-space:nowrap; flex:none;
+  }
+  .tab-btn.active{color:var(--ink); background:var(--panel);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  .skill-group{margin-bottom:1.1rem;}
+  .skill-group h4{font-family:var(--mono); font-size:0.74rem; color:var(--cyan); margin:0 0 .55rem; font-weight:500;}
+  .skill-group h4::before{content:'~/ '; color:var(--ink-dim);}
+  .pill-row{display:flex; flex-wrap:wrap; gap:.4rem;}
+  .pill{font-family:var(--mono); font-size:0.72rem; padding:.32rem .65rem; border-radius:999px; border:1px solid var(--line); color:var(--ink-dim);}
+
+  .card-grid{display:flex; flex-direction:column; gap:.9rem;}
+  .mini-card{border:1px solid var(--line); border-radius:10px; padding:.9rem 1rem;}
+  .mini-card .tag{font-family:var(--mono); font-size:0.63rem; color:var(--amber);}
+  .mini-card h4{font-family:var(--display); font-size:0.98rem; margin:.2rem 0 .35rem;}
+  .mini-card p{color:var(--ink-dim); font-size:0.8rem; line-height:1.55; margin:0 0 .5rem;}
+  .mini-card .stack{display:flex; flex-wrap:wrap; gap:.35rem;}
+  .mini-card .stack span{font-family:var(--mono); font-size:0.62rem; color:var(--ink-dim); border:1px solid var(--line); padding:.15rem .45rem; border-radius:6px;}
+
+  .log{display:flex; flex-direction:column; gap:1.2rem; border-left:1px solid var(--line); padding-left:1.1rem;}
+  .log-entry{position:relative;}
+  .log-entry::before{content:'';position:absolute;left:-1.24rem;top:.3rem;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 4px var(--panel);}
+  .log-meta{font-family:var(--mono); font-size:0.66rem; color:var(--ink-dim); margin-bottom:.25rem;}
+  .log-entry h4{font-family:var(--display); font-size:0.94rem; margin:0 0 .2rem;}
+  .log-entry .role{font-family:var(--mono); font-size:0.74rem; color:var(--cyan); margin-bottom:.4rem;}
+  .log-entry p{color:var(--ink-dim); font-size:0.8rem; line-height:1.55; margin:0;}
+
+  .contact-copy p{color:var(--ink-dim); font-size:0.85rem; line-height:1.6; margin:0 0 .9rem;}
+  .contact-list{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:.6rem;}
+  .contact-list a,.contact-list button.copy{
+    font-family:var(--mono); font-size:0.8rem; text-decoration:none; color:var(--ink);
+    display:flex; align-items:center; justify-content:space-between; gap:.6rem;
+    background:none; border:1px solid var(--line); border-radius:8px; padding:.55rem .7rem; cursor:pointer; width:100%;
+  }
+  .contact-list a:hover,.contact-list button.copy:hover{border-color:var(--cyan); color:var(--cyan);}
+  .contact-list .k{color:var(--ink-dim); font-size:0.7rem; flex:none;}
+  .copied-tag{font-size:0.68rem; color:var(--cyan); opacity:0; transition:opacity .2s ease;}
+  .copied-tag.show{opacity:1;}
+
+  footer.credit{
+    position:fixed; left:50%; bottom:max(.75rem, var(--sab) + .4rem); transform:translateX(-50%); z-index:5;
+    font-family:var(--mono); font-size:0.64rem; color:var(--ink-dim); pointer-events:none;
+    white-space:nowrap;
+  }
+
+  /* ---------- Tablet & phone ---------- */
+  @media (max-width:820px){
+    nav.links{
+      position:fixed; top:calc(64px + var(--sat)); right:0; left:0; background:var(--bg);
+      flex-direction:column; padding:1.1rem max(1.1rem, var(--sal) + .75rem); gap:1rem;
+      border-bottom:1px solid var(--line); transform:translateY(-130%); transition:transform .3s ease;
+    }
+    nav.links.open{transform:translateY(0);}
+    .menu-btn{display:block;}
+    .obj-panel{
+      left:0 !important; right:0 !important; bottom:0 !important; top:auto !important;
+      width:100% !important; max-width:none; max-height:78vh; border-radius:16px 16px 0 0;
+      transform:translateY(110%) !important;
+      padding-bottom:var(--sab);
+    }
+    .obj-panel.active{transform:translateY(0) !important;}
+    footer.credit{display:none;}
+  }
+  @media (max-width:480px){
+    .intro{bottom:max(1.1rem, var(--sab) + .9rem);}
+    .stat-grid{grid-template-columns:1fr 1fr;}
+    .stat b{font-size:1.05rem;}
+  }
+  @media (max-height:480px) and (orientation:landscape){
+    .intro{display:none;}
+    header{height:calc(52px + var(--sat));}
+    .obj-panel{max-height:88vh;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .intro,.obj-panel{transition:none;}
+    .eyebrow .cursor,.hint i{animation:none;}
+  }
+  @media (hover:none){
+    nav.links button:hover,.contact-list a:hover,.contact-list button.copy:hover{color:inherit; border-color:var(--line);}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="logo" id="logoBtn"><span class="dot"></span> alex.rivera<span style="color:var(--ink-dim)">()</span></button>
+  <nav class="links" id="navLinks">
+    <button data-go="about">about</button>
+    <button data-go="skills">skills</button>
+    <button data-go="projects">projects</button>
+    <button data-go="experience">experience</button>
+    <button data-go="contact">contact</button>
+  </nav>
+  <button class="menu-btn" id="menuBtn" aria-label="Toggle menu">≡</button>
+</header>
+
+<div class="stage">
+  <canvas id="scene-canvas"></canvas>
+
+  <div class="intro" id="intro">
+    <p class="eyebrow">~/desk $ whoami<span class="cursor"></span></p>
+    <h1 class="hero-title">Alex Rivera — Software Developer.</h1>
+    <p class="hero-sub">I build fast, dependable web products end to end — from database schema to the pixels you click. This is my desk. Everything on it is a link.</p>
+    <p class="hint"><i>→</i> tap the CPU, the screen, or the mug — or use the menu above</p>
+  </div>
+
+  <div class="obj-panel" id="panel-about">
+    <div class="p-head">
+      <span class="p-title"><span class="tdot td-g"></span>~/about.txt — CPU panel</span>
+      <button class="p-close" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="p-body about-text">
+      <p>I'm a software developer who likes the unglamorous parts of the job as much as the shiny ones — <strong>schema design</strong>, <strong>CI pipelines</strong>, the moment a flaky test finally goes green. I've spent the last few years working across the stack on products used by real teams.</p>
+      <p>Outside of client work I keep a small home lab running, contribute to a couple of open-source tools, and I'm slowly automating everything on this desk. <strong>This is placeholder text</strong> — swap it and the stats below for your own story.</p>
+      <div class="stat-grid">
+        <div class="stat"><b>6+</b><span>years building software</span></div>
+        <div class="stat"><b>40+</b><span>projects shipped</span></div>
+        <div class="stat"><b>12</b><span>OSS contributions</span></div>
+        <div class="stat"><b>3</b><span>engineers mentored</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="obj-panel" id="panel-screen">
+    <div class="p-head">
+      <span class="p-title"><span class="tdot td-r"></span><span class="tdot td-y"></span><span class="tdot td-g"></span> alex@desk: ~/monitor</span>
+      <button class="p-close" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="tab-row">
+      <button class="tab-btn" data-tab="skills">skills.json</button>
+      <button class="tab-btn" data-tab="projects">projects/</button>
+      <button class="tab-btn" data-tab="experience">log.md</button>
+    </div>
+    <div class="p-body">
+      <div class="tab-panel" data-tabpanel="skills">
+        <div class="skill-group"><h4>languages</h4><div class="pill-row">
+          <span class="pill">TypeScript</span><span class="pill">JavaScript</span><span class="pill">Python</span><span class="pill">Go</span><span class="pill">SQL</span>
+        </div></div>
+        <div class="skill-group"><h4>frontend</h4><div class="pill-row">
+          <span class="pill">React</span><span class="pill">Next.js</span><span class="pill">Vue</span><span class="pill">Tailwind CSS</span><span class="pill">Three.js</span>
+        </div></div>
+        <div class="skill-group"><h4>backend & infra</h4><div class="pill-row">
+          <span class="pill">Node.js</span><span class="pill">PostgreSQL</span><span class="pill">Redis</span><span class="pill">Docker</span><span class="pill">AWS</span><span class="pill">CI/CD</span>
+        </div></div>
+        <div class="skill-group"><h4>tools</h4><div class="pill-row">
+          <span class="pill">Git</span><span class="pill">Figma</span><span class="pill">Linear</span><span class="pill">Vitest</span><span class="pill">Playwright</span>
+        </div></div>
+      </div>
+      <div class="tab-panel" data-tabpanel="projects">
+        <div class="card-grid">
+          <div class="mini-card"><span class="tag">web app</span><h4>Ledgerly</h4>
+            <p>A shared expense tracker for small teams — real-time sync, CSV import, and category budgets that stay in sync across devices.</p>
+            <div class="stack"><span>Next.js</span><span>Postgres</span><span>tRPC</span></div></div>
+          <div class="mini-card"><span class="tag">developer tool</span><h4>Hookline</h4>
+            <p>A CLI that turns messy webhook payloads into typed, testable fixtures, so integration tests stop breaking when an API changes shape.</p>
+            <div class="stack"><span>Go</span><span>JSON Schema</span></div></div>
+          <div class="mini-card"><span class="tag">3d / web</span><h4>Deskscape</h4>
+            <p>The interactive desk scene powering this site — a small Three.js library for building product hero sections without a game engine.</p>
+            <div class="stack"><span>Three.js</span><span>WebGL</span></div></div>
+        </div>
+      </div>
+      <div class="tab-panel" data-tabpanel="experience">
+        <div class="log">
+          <div class="log-entry"><div class="log-meta">2023 — present</div><h4>Senior Software Engineer</h4><div class="role">Northwind Software</div>
+            <p>Own the core billing platform end to end; led the migration from a monolith to modular services with zero customer-facing downtime.</p></div>
+          <div class="log-entry"><div class="log-meta">2021 — 2023</div><h4>Software Engineer</h4><div class="role">Fieldstone Labs</div>
+            <p>Built customer-facing dashboards and internal tooling for a data analytics product used by 200+ enterprise accounts.</p></div>
+          <div class="log-entry"><div class="log-meta">2019 — 2021</div><h4>Junior Developer</h4><div class="role">Brightloop Studio</div>
+            <p>Started on a small agency team building marketing sites and storefronts for clients across retail and hospitality.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="obj-panel" id="panel-contact">
+    <div class="p-head">
+      <span class="p-title"><span class="tdot td-g"></span>~/contact — mug label</span>
+      <button class="p-close" data-close aria-label="Close">✕</button>
+    </div>
+    <div class="p-body contact-copy">
+      <p>Have a role, a project, or just a good technical problem to talk through? My inbox is open.</p>
+      <ul class="contact-list">
+        <li><button class="copy" id="copyEmail"><span>hello@alexrivera.dev</span><span class="k">copy</span></button></li>
+        <li><a href="#"><span>github.com/alexrivera</span><span class="k">↗</span></a></li>
+        <li><a href="#"><span>linkedin.com/in/alexrivera</span><span class="k">↗</span></a></li>
+        <li><a href="#"><span>download résumé</span><span class="k">.pdf</span></a></li>
+      </ul>
+      <p class="copied-tag" id="copiedTag">copied to clipboard</p>
+    </div>
+  </div>
+</div>
+
+<footer class="credit">© 2026 Alex Rivera — built on a desk made of triangles</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ---------------- Nav / panel state machine ---------------- */
+const panels = {
+  about: document.getElementById('panel-about'),
+  screen: document.getElementById('panel-screen'),
+  contact: document.getElementById('panel-contact')
+};
+const intro = document.getElementById('intro');
+const navButtons = document.querySelectorAll('nav.links button[data-go]');
+const tabButtons = document.querySelectorAll('.tab-btn');
+const tabPanels = document.querySelectorAll('.tab-panel');
+
+let currentShot = 'home';   // home | about | screen | contact
+let currentTab = 'skills';  // skills | projects | experience
+
+function setTab(name){
+  currentTab = name;
+  tabButtons.forEach(b=>b.classList.toggle('active', b.dataset.tab===name));
+  tabPanels.forEach(p=>p.classList.toggle('active', p.dataset.tabpanel===name));
+}
+setTab('skills');
+
+function showPanel(name){
+  Object.entries(panels).forEach(([k,el])=> el.classList.toggle('active', k===name));
+  intro.classList.toggle('hidden', !!name);
+}
+
+function goTo(target){
+  if(target === currentShot){
+    currentShot = 'home';
+    showPanel(null);
+    setActiveNav(null);
+    setCamShot('home');
+    return;
+  }
+  currentShot = target;
+  if(target === 'about'){ showPanel('about'); setCamShot('about'); }
+  else if(target === 'skills' || target === 'projects' || target === 'experience'){
+    showPanel('screen'); setTab(target); setCamShot('screen');
+  } else if(target === 'contact'){ showPanel('contact'); setCamShot('contact'); }
+  setActiveNav(target);
+  navLinks.classList.remove('open');
+}
+
+function setActiveNav(target){
+  navButtons.forEach(b=> b.classList.toggle('active', b.dataset.go === target));
+}
+
+navButtons.forEach(b=> b.addEventListener('click', ()=> goTo(b.dataset.go)));
+tabButtons.forEach(b=> b.addEventListener('click', ()=>{
+  setTab(b.dataset.tab);
+  navButtons.forEach(nb=> nb.classList.toggle('active', nb.dataset.go === b.dataset.tab));
+}));
+document.querySelectorAll('[data-close]').forEach(b=> b.addEventListener('click', ()=>{
+  currentShot = 'home'; showPanel(null); setActiveNav(null); setCamShot('home');
+}));
+document.getElementById('logoBtn').addEventListener('click', ()=>{
+  currentShot = 'home'; showPanel(null); setActiveNav(null); setCamShot('home');
+});
+
+const menuBtn = document.getElementById('menuBtn');
+const navLinks = document.getElementById('navLinks');
+menuBtn.addEventListener('click', ()=> navLinks.classList.toggle('open'));
+
+/* ---------------- Copy email ---------------- */
+const copyBtn = document.getElementById('copyEmail');
+const copiedTag = document.getElementById('copiedTag');
+copyBtn.addEventListener('click', ()=>{
+  const text = 'hello@alexrivera.dev';
+  const done = ()=>{ copiedTag.classList.add('show'); setTimeout(()=>copiedTag.classList.remove('show'), 1600); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(done);
+  } else { done(); }
+});
+
+/* ---------------- Theme toggle (driven by the lamp switch in 3D) ---------------- */
+const rootEl = document.documentElement;
+function setTheme(isLight){ rootEl.setAttribute('data-theme', isLight ? 'light' : 'dark'); }
+
+/* ================= THREE.JS DESK SCENE ================= */
+let setCamShot = ()=>{};
+
+(function(){
+  const canvas = document.getElementById('scene-canvas');
+  const isCoarsePointer = window.matchMedia('(hover:none)').matches;
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isCoarsePointer ? 1.75 : 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+
+  function currentAspect(){ return window.innerWidth / window.innerHeight; }
+
+  function resize(){
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    const aspect = w / h;
+    camera.aspect = aspect;
+    // widen FOV and pull the whole rig back a bit on tall/narrow (phone) screens
+    camera.fov = aspect < 0.62 ? 52 : aspect < 0.95 ? 44 : 38;
+    camera.updateProjectionMatrix();
+    updateShotsForAspect(aspect);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', ()=> setTimeout(resize, 150));
+
+  /* ---- lights ---- */
+  const hemi = new THREE.HemisphereLight(0x9fb6cf, 0x1a1410, 0.85);
+  scene.add(hemi);
+  const cool = new THREE.PointLight(0x6fd8ff, 5, 16, 2);
+  cool.position.set(-2.6, 3.4, 3.0);
+  cool.castShadow = true;
+  cool.shadow.mapSize.set(isCoarsePointer ? 512 : 1024, isCoarsePointer ? 512 : 1024);
+  scene.add(cool);
+  const rim = new THREE.PointLight(0x33507a, 2, 18);
+  rim.position.set(3.2, 4, -3.2);
+  scene.add(rim);
+  const lampLight = new THREE.PointLight(0xffb46a, 0, 6, 2);
+  lampLight.castShadow = !isCoarsePointer;
+  lampLight.shadow.mapSize.set(512,512);
+  scene.add(lampLight);
+
+  const deskGroup = new THREE.Group();
+  scene.add(deskGroup);
+
+  /* ---- materials ---- */
+  const woodMat = new THREE.MeshStandardMaterial({color:0x8a5a34, roughness:0.72, metalness:0.04});
+  const woodDark = new THREE.MeshStandardMaterial({color:0x6c4526, roughness:0.8, metalness:0.02});
+  const metalMat = new THREE.MeshStandardMaterial({color:0x2b2f36, roughness:0.35, metalness:0.75});
+  const darkPlastic = new THREE.MeshStandardMaterial({color:0x1c1e22, roughness:0.5, metalness:0.15});
+  const lightPlastic = new THREE.MeshStandardMaterial({color:0xe7e2d6, roughness:0.45, metalness:0.05});
+  const mugMat = new THREE.MeshStandardMaterial({color:0xd9d2c2, roughness:0.55});
+  const plantPotMat = new THREE.MeshStandardMaterial({color:0xb1512f, roughness:0.8});
+  const leafMat = new THREE.MeshStandardMaterial({color:0x4f8a5a, roughness:0.7});
+  const brass = new THREE.MeshStandardMaterial({color:0xc9a15a, roughness:0.3, metalness:0.85});
+  const cpuFrontMat = new THREE.MeshStandardMaterial({color:0x24272d, roughness:0.5, metalness:0.2});
+
+  function addMesh(geo, mat, x,y,z, group){
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x,y,z);
+    m.castShadow = true; m.receiveShadow = true;
+    (group||deskGroup).add(m);
+    return m;
+  }
+
+  /* ================= DESK ================= */
+  const DESK_TOP_Y = 0.11;
+  const deskTop = addMesh(new THREE.BoxGeometry(9, 0.22, 4), woodMat, 0,0,0);
+  const legGeo = new THREE.BoxGeometry(0.18, 2.4, 0.18);
+  [[-4.15,-1.72],[4.15,-1.72],[-4.15,1.72],[4.15,1.72]].forEach(([x,z])=>{
+    addMesh(legGeo, woodDark, x, -1.31, z);
+  });
+  const stretcherGeo = new THREE.BoxGeometry(0.1,0.1,3.0);
+  addMesh(stretcherGeo, woodDark, -4.15, -1.05, 0);
+  addMesh(stretcherGeo, woodDark, 4.15, -1.05, 0);
+
+  /* ================= MONITOR ================= */
+  const monGroup = new THREE.Group();
+  const monBaseY = DESK_TOP_Y + 0.025;
+  addMesh(new THREE.CylinderGeometry(0.5,0.56,0.05,28), metalMat, 0, monBaseY, -0.9, monGroup);
+  const poleH = 0.55;
+  const poleBottom = monBaseY + 0.025;
+  addMesh(new THREE.CylinderGeometry(0.06,0.06,poleH,16), metalMat, 0, poleBottom+poleH/2, -0.9, monGroup);
+  const poleTop = poleBottom + poleH;
+  const monW = 2.6, monH = 1.5, monD = 0.08;
+  const monCenterY = poleTop + monH/2;
+  addMesh(new THREE.BoxGeometry(monW,monH,monD), darkPlastic, 0, monCenterY, -0.9, monGroup);
+  addMesh(new THREE.BoxGeometry(monW+0.04,0.04,monD+0.02), darkPlastic, 0, monCenterY+monH/2, -0.9, monGroup);
+  addMesh(new THREE.BoxGeometry(monW+0.04,0.04,monD+0.02), darkPlastic, 0, monCenterY-monH/2, -0.9, monGroup);
+
+  const screenCanvas = document.createElement('canvas');
+  screenCanvas.width = 1024; screenCanvas.height = 590;
+  const sctx = screenCanvas.getContext('2d');
+  const screenTex = new THREE.CanvasTexture(screenCanvas);
+  function drawScreen(){
+    sctx.fillStyle = '#0c1116'; sctx.fillRect(0,0,screenCanvas.width, screenCanvas.height);
+    sctx.font = '22px monospace';
+    const lines = [
+      "const dev = {",
+      "  name: 'Alex Rivera',",
+      "  role: 'Software Developer',",
+      "  stack: ['TS','React','Node','Go'],",
+      "  status: 'building something new'",
+      "};",
+      "",
+      "export default dev;"
+    ];
+    let y = 66;
+    lines.forEach((l,i)=>{
+      sctx.fillStyle = i===1||i===2 ? '#8fe9ff' : '#c9d6de';
+      sctx.fillText(l, 44, y);
+      y += 44;
+    });
+    screenTex.needsUpdate = true;
+  }
+  drawScreen();
+  addMesh(new THREE.PlaneGeometry(monW-0.2, monH-0.2), new THREE.MeshBasicMaterial({map:screenTex}), 0, monCenterY, -0.9+monD/2+0.01, monGroup);
+  deskGroup.add(monGroup);
+
+  /* ================= KEYBOARD ================= */
+  const kbGroup = new THREE.Group();
+  const kbY = DESK_TOP_Y + 0.05;
+  addMesh(new THREE.BoxGeometry(2.2,0.1,0.85), lightPlastic, 0, kbY, 0, kbGroup);
+  const keyGeo = new THREE.BoxGeometry(0.15,0.045,0.15);
+  for(let r=0;r<4;r++){
+    for(let c=0;c<12;c++){
+      addMesh(keyGeo, darkPlastic, -1.0 + c*0.185, kbY + 0.07, -0.28 + r*0.19, kbGroup);
+    }
+  }
+  kbGroup.position.set(-0.3, 0, 1.05);
+  deskGroup.add(kbGroup);
+
+  /* ================= MOUSE ================= */
+  const mouseGeo = new THREE.SphereGeometry(0.16, 20, 20);
+  mouseGeo.scale(1, 0.55, 1.5);
+  addMesh(mouseGeo, lightPlastic, 1.35, DESK_TOP_Y + 0.088, 1.05);
+
+  /* ================= CPU TOWER (clickable side panel -> About) ================= */
+  const cpuGroup = new THREE.Group();
+  const cpuW=0.75, cpuH=1.6, cpuD=1.5;
+  addMesh(new THREE.BoxGeometry(cpuW,cpuH,cpuD), darkPlastic, 0, cpuH/2, 0, cpuGroup);
+  addMesh(new THREE.BoxGeometry(cpuW+0.01, cpuH*0.55, cpuD*0.7), cpuFrontMat, 0, cpuH*0.62, cpuD*0.14, cpuGroup);
+  const cpuLed = addMesh(new THREE.BoxGeometry(0.015,cpuH*0.8,0.015), new THREE.MeshBasicMaterial({color:0x63e6d4}), cpuW/2+0.005, cpuH/2, cpuD*0.32, cpuGroup);
+  cpuLed.castShadow = false;
+  const footGeo = new THREE.CylinderGeometry(0.04,0.04,0.03,10);
+  [[-cpuW/2+0.06,-cpuD/2+0.08],[cpuW/2-0.06,-cpuD/2+0.08],[-cpuW/2+0.06,cpuD/2-0.08],[cpuW/2-0.06,cpuD/2-0.08]].forEach(([x,z])=>{
+    addMesh(footGeo, metalMat, x, -0.015, z, cpuGroup);
+  });
+  const cpuPanelMesh = addMesh(new THREE.PlaneGeometry(cpuW*0.5, cpuH*0.22), new THREE.MeshStandardMaterial({color:0x2a2f36, roughness:0.4, metalness:0.3, emissive:0x0d3d3a, emissiveIntensity:0.4}), 0, cpuH*0.3, cpuD/2+0.005, cpuGroup);
+  cpuPanelMesh.userData.isAboutTrigger = true;
+  cpuGroup.position.set(-3.15, DESK_TOP_Y, -0.3);
+  deskGroup.add(cpuGroup);
+
+  /* ================= MUG (clickable -> Contact) ================= */
+  const mugGroup = new THREE.Group();
+  const mugBody = addMesh(new THREE.CylinderGeometry(0.24,0.2,0.42,24), mugMat, 0,0,0, mugGroup);
+  mugBody.userData.isContactTrigger = true;
+  const mugHandle = addMesh(new THREE.TorusGeometry(0.13,0.035,10,20,Math.PI*1.3), mugMat, 0.24,0,0, mugGroup);
+  mugHandle.rotation.z = Math.PI/2;
+  mugHandle.userData.isContactTrigger = true;
+  mugGroup.position.set(2.9, DESK_TOP_Y + 0.21, 0.9);
+  deskGroup.add(mugGroup);
+
+  /* ================= PLANT ================= */
+  const plantGroup = new THREE.Group();
+  addMesh(new THREE.CylinderGeometry(0.22,0.16,0.3,18), plantPotMat, 0,0,0, plantGroup);
+  for(let i=0;i<6;i++){
+    const ang = (i/6)*Math.PI*2;
+    const leaf = addMesh(new THREE.ConeGeometry(0.07,0.5,10), leafMat, Math.cos(ang)*0.06, 0.4, Math.sin(ang)*0.06, plantGroup);
+    leaf.rotation.z = Math.cos(ang)*0.35;
+    leaf.rotation.x = Math.sin(ang)*0.35;
+  }
+  plantGroup.position.set(-3.6, DESK_TOP_Y + 0.15, -1.05);
+  deskGroup.add(plantGroup);
+
+  /* ================= DESK LAMP (jointed hierarchy + clickable switch) ================= */
+  const lampGroup = new THREE.Group();
+  addMesh(new THREE.CylinderGeometry(0.34,0.38,0.07,24), metalMat, 0, 0.035, 0, lampGroup);
+  const poleLampH = 1.1;
+  addMesh(new THREE.CylinderGeometry(0.045,0.05,poleLampH,14), brass, 0, 0.07+poleLampH/2, 0, lampGroup);
+
+  const armPivot = new THREE.Group();
+  armPivot.position.set(0, 0.07+poleLampH, 0);
+  armPivot.rotation.z = -0.95;
+  lampGroup.add(armPivot);
+  const armLen = 0.95;
+  addMesh(new THREE.CylinderGeometry(0.04,0.04,armLen,12), brass, 0, armLen/2, 0, armPivot);
+
+  const headGroup = new THREE.Group();
+  headGroup.position.set(0, armLen, 0);
+  headGroup.rotation.z = 1.05;
+  armPivot.add(headGroup);
+  addMesh(new THREE.CylinderGeometry(0.045,0.045,0.12,12), brass, 0,0,0, headGroup);
+  const shade = addMesh(new THREE.CylinderGeometry(0.06,0.26,0.34,20,1,true), darkPlastic, 0,-0.24,0, headGroup);
+  shade.material.side = THREE.DoubleSide;
+  const bulb = addMesh(new THREE.SphereGeometry(0.09,14,14), new THREE.MeshBasicMaterial({color:0x3a2a10}), 0,-0.18,0, headGroup);
+  bulb.castShadow = false;
+
+  const switchMesh = addMesh(new THREE.CylinderGeometry(0.09,0.09,0.05,18), brass, 0, 0.09, 0.3, lampGroup);
+  switchMesh.userData.isSwitch = true;
+  lampGroup.position.set(2.85, DESK_TOP_Y, -1.0);
+  deskGroup.add(lampGroup);
+
+  /* ---- desk mat under keyboard/mouse ---- */
+  const deskMat = addMesh(new THREE.PlaneGeometry(2.7,1.7), new THREE.MeshStandardMaterial({color:0x1d2530, roughness:0.9}), 0.5, DESK_TOP_Y+0.006, 1.0);
+  deskMat.rotation.x = -Math.PI/2;
+
+  deskGroup.position.y = -0.35;
+  deskGroup.rotation.y = -0.1;
+  deskTop.receiveShadow = true;
+
+  /* ---- lamp toggle state ---- */
+  let lampOn = false;
+  function applyLampState(){
+    bulb.material.color.set(lampOn ? 0xffdca0 : 0x3a2a10);
+    lampLight.intensity = lampOn ? 3.4 : 0;
+    setTheme(lampOn);
+  }
+  applyLampState();
+  function updateLampLightPos(){
+    const wp = new THREE.Vector3();
+    bulb.getWorldPosition(wp);
+    lampLight.position.copy(wp);
+  }
+
+  /* ---- click / tap picking ---- */
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  const pickable = [switchMesh, cpuPanelMesh, mugBody, mugHandle];
+  function handlePick(clientX, clientY){
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((clientX - rect.left)/rect.width)*2 - 1;
+    pointer.y = -((clientY - rect.top)/rect.height)*2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(pickable, false);
+    if(!hits.length) return false;
+    const hit = hits[0].object;
+    if(hit.userData.isSwitch){ lampOn = !lampOn; applyLampState(); return true; }
+    if(hit.userData.isAboutTrigger){ goTo('about'); return true; }
+    if(hit.userData.isContactTrigger){ goTo('contact'); return true; }
+    return false;
+  }
+  canvas.addEventListener('click', (e)=> handlePick(e.clientX, e.clientY));
+  canvas.addEventListener('touchend', (e)=>{
+    if(e.changedTouches && e.changedTouches[0]){
+      const t = e.changedTouches[0];
+      if(handlePick(t.clientX, t.clientY)) e.preventDefault();
+    }
+  }, {passive:false});
+  canvas.addEventListener('mousemove', (e)=>{
+    if(isCoarsePointer) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((e.clientX-rect.left)/rect.width)*2-1;
+    pointer.y = -((e.clientY-rect.top)/rect.height)*2+1;
+    raycaster.setFromCamera(pointer, camera);
+    canvas.style.cursor = raycaster.intersectObjects(pickable,false).length ? 'pointer' : 'grab';
+  });
+
+  /* ---- camera shots (aspect-aware, so phones don't crop the desk) ---- */
+  const shots = {
+    home:    {pos:new THREE.Vector3(0, 3.3, 9.0),  look:new THREE.Vector3(0, 1.05, -0.3)},
+    about:   {pos:new THREE.Vector3(-1.75, 1.55, 2.0), look:new THREE.Vector3(-3.15, 0.85, -0.28)},
+    screen:  {pos:new THREE.Vector3(0, 1.85, 1.55), look:new THREE.Vector3(0, monCenterY-0.05, -0.9)},
+    contact: {pos:new THREE.Vector3(3.75, 1.15, 2.15), look:new THREE.Vector3(2.9, 0.55, 0.9)}
+  };
+  const baseShots = JSON.parse(JSON.stringify({
+    home:{pos:shots.home.pos.toArray(), look:shots.home.look.toArray()},
+    about:{pos:shots.about.pos.toArray(), look:shots.about.look.toArray()},
+    screen:{pos:shots.screen.pos.toArray(), look:shots.screen.look.toArray()},
+    contact:{pos:shots.contact.pos.toArray(), look:shots.contact.look.toArray()}
+  }));
+
+  function updateShotsForAspect(aspect){
+    // narrow (phone portrait) screens: pull every shot back so nothing is cropped
+    const k = aspect < 0.62 ? 1.5 : aspect < 0.95 ? 1.22 : 1.0;
+    Object.keys(shots).forEach(name=>{
+      const b = baseShots[name];
+      const dir = new THREE.Vector3(b.pos[0]-b.look[0], b.pos[1]-b.look[1], b.pos[2]-b.look[2]);
+      const look = new THREE.Vector3(b.look[0], b.look[1], b.look[2]);
+      const newPos = look.clone().add(dir.multiplyScalar(k));
+      shots[name].pos.copy(newPos);
+      shots[name].look.set(b.look[0], b.look[1], b.look[2]);
+    });
+    if(currentShot) setCamShot(currentShot);
+  }
+
+  const camPos = shots.home.pos.clone();
+  const camLook = shots.home.look.clone();
+  const targetPos = shots.home.pos.clone();
+  const targetLook = shots.home.look.clone();
+
+  setCamShot = function(name){
+    const s = shots[name] || shots.home;
+    targetPos.copy(s.pos);
+    targetLook.copy(s.look);
+  };
+
+  /* ---- gentle parallax on desktop, subtle drag-rotate on touch, only while on the home shot ---- */
+  let parallax = new THREE.Vector2(0,0);
+  window.addEventListener('mousemove', (e)=>{
+    if(isCoarsePointer) return;
+    const nx = (e.clientX / window.innerWidth) - 0.5;
+    const ny = (e.clientY / window.innerHeight) - 0.5;
+    parallax.set(nx, ny);
+  });
+  let touchStartX = null, touchStartY = null;
+  canvas.addEventListener('touchstart', (e)=>{
+    if(e.touches[0]){ touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; }
+  }, {passive:true});
+  canvas.addEventListener('touchmove', (e)=>{
+    if(currentShot !== 'home' || touchStartX===null || !e.touches[0]) return;
+    const dx = (e.touches[0].clientX - touchStartX) / window.innerWidth;
+    const dy = (e.touches[0].clientY - touchStartY) / window.innerHeight;
+    parallax.set(Math.max(-0.5,Math.min(0.5,dx*1.6)), Math.max(-0.5,Math.min(0.5,dy*1.2)));
+  }, {passive:true});
+  canvas.addEventListener('touchend', ()=>{ touchStartX = null; touchStartY = null; });
+
+  resize();
+  const clock = new THREE.Clock();
+  function animate(){
+    requestAnimationFrame(animate);
+    const t = clock.getElapsedTime();
+
+    const px = currentShot === 'home' ? parallax.x*0.9 : 0;
+    const py = currentShot === 'home' ? parallax.y*0.4 : 0;
+
+    camPos.lerp(new THREE.Vector3(targetPos.x+px, targetPos.y+py, targetPos.z), 0.045);
+    camLook.lerp(targetLook, 0.06);
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
+
+    cpuLed.material.color.setHSL(0.48 + Math.sin(t*1.4)*0.02, 0.8, 0.55);
+    updateLampLightPos();
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>

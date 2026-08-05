@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Alex Rivera — Software Developer</title>
+<meta name="description" content="Alex Rivera — software developer. Scroll through an interactive 3D desk to see about, skills, projects, experience and contact." />
+<style>
+  :root{
+    --bg:#070b10;
+    --panel:#0d141c;
+    --panel-2:#111b25;
+    --ink:#eaf2f5;
+    --ink-dim:#8ea3ad;
+    --cyan:#4ee3e8;
+    --cyan-dim:#2c6f78;
+    --amber:#f2b25c;
+    --line:rgba(78,227,232,0.16);
+    --glass:rgba(17,27,37,0.62);
+    --header-h:72px;
+    --radius:14px;
+    font-size:16px;
+  }
+  html.light{
+    --bg:#eef3f5;
+    --panel:#ffffff;
+    --panel-2:#f4f8f9;
+    --ink:#0d1a20;
+    --ink-dim:#4c636b;
+    --cyan:#0f9aa3;
+    --cyan-dim:#7fd4d8;
+    --amber:#c07a1e;
+    --line:rgba(15,154,163,0.22);
+    --glass:rgba(255,255,255,0.72);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    scroll-behavior:smooth;
+    overflow-x:hidden;
+  }
+  a{color:inherit;}
+  ::selection{background:var(--cyan);color:#04141a;}
+  :focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:4px;}
+
+  /* ---------- fixed 3d stage ---------- */
+  .stage{
+    position:fixed;
+    inset:0;
+    z-index:1;
+    background:radial-gradient(120% 100% at 50% 0%, #0e1720 0%, var(--bg) 60%);
+  }
+  html.light .stage{background:radial-gradient(120% 100% at 50% 0%, #ffffff 0%, var(--bg) 65%);}
+  #scene-canvas{width:100%;height:100%;display:block;touch-action:pan-y;}
+
+  .stage-vignette{
+    position:absolute;inset:0;pointer-events:none;
+    box-shadow:inset 0 0 18vw 4vw var(--bg);
+    opacity:.75;
+  }
+
+  /* ---------- header ---------- */
+  header{
+    position:fixed;top:0;left:0;right:0;z-index:30;
+    height:var(--header-h);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 clamp(1.25rem,4vw,3rem);
+    background:linear-gradient(to bottom, rgba(7,11,16,0.75), rgba(7,11,16,0));
+    backdrop-filter:blur(2px);
+  }
+  html.light header{background:linear-gradient(to bottom, rgba(238,243,245,0.8), rgba(238,243,245,0));}
+  .logo{
+    font-family:'Courier New',monospace;font-weight:700;font-size:1rem;
+    letter-spacing:.04em;text-decoration:none;color:var(--ink);
+    display:flex;align-items:center;gap:.5rem;cursor:pointer;background:none;border:none;padding:0;
+  }
+  .logo::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);}
+  nav.links{display:flex;gap:clamp(1rem,2.4vw,2.1rem);list-style:none;margin:0;padding:0;align-items:center;}
+  nav.links a{
+    font-size:.86rem;text-decoration:none;color:var(--ink-dim);
+    font-family:'Courier New',monospace;letter-spacing:.03em;
+    position:relative;padding:.3rem 0;background:none;border:none;cursor:pointer;
+  }
+  nav.links a::after{
+    content:'';position:absolute;left:0;bottom:-2px;height:1px;width:0%;
+    background:var(--cyan);transition:width .25s ease;
+  }
+  nav.links a:hover,nav.links a.active{color:var(--ink);}
+  nav.links a.active::after,nav.links a:hover::after{width:100%;}
+  .nav-cta{
+    font-family:'Courier New',monospace;font-size:.82rem;color:var(--cyan);
+    border:1px solid var(--cyan-dim);padding:.5rem 1rem;border-radius:100px;
+    text-decoration:none;transition:background .2s ease,color .2s ease;background:none;cursor:pointer;
+  }
+  .nav-cta:hover{background:var(--cyan);color:#04141a;}
+  .menu-btn{display:none;background:none;border:1px solid var(--line);color:var(--ink);width:38px;height:38px;border-radius:8px;cursor:pointer;}
+  .menu-btn span{display:block;width:16px;height:1.5px;background:var(--ink);margin:3px auto;}
+
+  /* ---------- HUD: crumb, progress dots, hint ---------- */
+  .crumb{
+    position:fixed;z-index:25;top:calc(var(--header-h) + 14px);left:clamp(1.25rem,4vw,3rem);
+    font-family:'Courier New',monospace;font-size:.76rem;color:var(--ink-dim);
+    display:flex;align-items:center;gap:.5rem;pointer-events:none;
+    transition:opacity .35s ease;
+  }
+  .crumb.hidden{opacity:0;}
+  .crumb::before{content:'';width:6px;height:6px;background:var(--cyan);border-radius:50%;box-shadow:0 0 8px var(--cyan);}
+
+  .scroll-progress{
+    position:fixed;z-index:25;right:clamp(.9rem,3vw,2.2rem);top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;gap:.65rem;
+  }
+  .scroll-progress button{
+    width:9px;height:9px;border-radius:50%;background:transparent;border:1px solid var(--ink-dim);
+    cursor:pointer;padding:0;transition:all .25s ease;
+  }
+  .scroll-progress button.active{background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 8px var(--cyan);transform:scale(1.25);}
+
+  .scroll-hint{
+    position:fixed;z-index:25;left:50%;bottom:1.6rem;transform:translateX(-50%);
+    font-family:'Courier New',monospace;font-size:.72rem;color:var(--ink-dim);
+    display:flex;flex-direction:column;align-items:center;gap:.4rem;
+    opacity:1;transition:opacity .4s ease;pointer-events:none;
+  }
+  .scroll-hint .chev{width:9px;height:9px;border-right:1px solid var(--ink-dim);border-bottom:1px solid var(--ink-dim);transform:rotate(45deg);animation:bob 1.8s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(45deg);}50%{transform:translateY(5px) rotate(45deg);}}
+  .scroll-hint.hidden{opacity:0;}
+
+  /* ---------- home intro ---------- */
+  .home-intro{
+    position:fixed;z-index:20;left:clamp(1.25rem,6vw,5.5rem);top:0;height:100vh;
+    display:flex;flex-direction:column;justify-content:center;max-width:min(90vw,560px);
+    pointer-events:none;transition:opacity .5s ease, transform .5s ease;
+  }
+  .home-intro .eyebrow{
+    font-family:'Courier New',monospace;color:var(--cyan);font-size:.85rem;letter-spacing:.06em;margin-bottom:1rem;
+  }
+  .home-intro h1{
+    font-size:clamp(2.1rem,5.6vw,3.6rem);line-height:1.08;margin:0 0 1rem;font-weight:700;letter-spacing:-.01em;
+  }
+  .home-intro h1 span{color:var(--cyan);}
+  .home-intro p{color:var(--ink-dim);font-size:1.02rem;line-height:1.6;max-width:46ch;margin:0 0 1.6rem;}
+  .home-intro .cta-row{display:flex;gap:.9rem;flex-wrap:wrap;pointer-events:auto;}
+  .btn{
+    font-family:'Courier New',monospace;font-size:.86rem;padding:.75rem 1.4rem;border-radius:100px;
+    text-decoration:none;cursor:pointer;border:1px solid transparent;transition:all .2s ease;
+  }
+  .btn-primary{background:var(--cyan);color:#04141a;}
+  .btn-primary:hover{filter:brightness(1.08);transform:translateY(-1px);}
+  .btn-ghost{border-color:var(--line);color:var(--ink);background:none;}
+  .btn-ghost:hover{border-color:var(--cyan);color:var(--cyan);}
+  .home-intro.hidden{opacity:0;transform:translateY(-14px);pointer-events:none;}
+
+  /* ---------- loading ---------- */
+  .loading-screen{
+    position:fixed;inset:0;z-index:100;background:var(--bg);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;
+    transition:opacity .6s ease;
+  }
+  .loading-screen.done{opacity:0;pointer-events:none;}
+  .loader-ring{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--cyan);animation:spin 0.9s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loading-screen span{font-family:'Courier New',monospace;color:var(--ink-dim);font-size:.82rem;letter-spacing:.05em;}
+
+  /* ---------- scroll track (invisible spacer sections) ---------- */
+  .scroll-track{position:relative;z-index:2;}
+  .scroll-stop{height:100vh;pointer-events:none;}
+  .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+
+  footer.credit{
+    position:fixed;z-index:20;bottom:1.1rem;left:50%;transform:translateX(-50%);
+    font-family:'Courier New',monospace;font-size:.68rem;color:var(--ink-dim);opacity:.6;
+    pointer-events:none;text-align:center;
+  }
+
+  @media (max-width: 860px){
+    .home-intro{justify-content:flex-start;padding-top:calc(var(--header-h) + 2.2rem);}
+    nav.links{
+      position:fixed;top:var(--header-h);right:0;left:0;
+      background:var(--glass);backdrop-filter:blur(14px);
+      flex-direction:column;align-items:flex-start;gap:0;
+      padding:.5rem clamp(1.25rem,4vw,3rem) 1rem;
+      transform:translateY(-8px);opacity:0;pointer-events:none;
+      transition:all .25s ease;border-bottom:1px solid var(--line);
+    }
+    nav.links.open{transform:translateY(0);opacity:1;pointer-events:auto;}
+    nav.links a,nav.links .nav-cta{width:100%;padding:.85rem 0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;}
+    nav.links .nav-cta{border:none;color:var(--cyan);}
+    .menu-btn{display:block;}
+    .scroll-progress{right:.75rem;}
+    .home-intro{max-width:88vw;}
+  }
+  @media (max-width: 500px){
+    .home-intro h1{font-size:1.85rem;}
+    .home-intro p{font-size:.92rem;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .scroll-hint .chev{animation:none;}
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+
+<div class="loading-screen" id="loadingScreen">
+  <div class="loader-ring"></div>
+  <span>booting desk.js …</span>
+</div>
+
+<div class="stage" aria-hidden="true">
+  <canvas id="scene-canvas"></canvas>
+  <div class="stage-vignette"></div>
+</div>
+
+<header>
+  <button class="logo" id="logoHome" aria-label="Go to home">alex.rivera</button>
+  <nav class="links" id="navLinks">
+    <a href="#about" data-target="about">about</a>
+    <a href="#skills" data-target="skills">skills</a>
+    <a href="#projects" data-target="projects">projects</a>
+    <a href="#experience" data-target="experience">experience</a>
+    <a class="nav-cta" href="#contact" data-target="contact">say hello →</a>
+  </nav>
+  <button class="menu-btn" id="menuBtn" aria-label="Toggle menu" aria-expanded="false">
+    <span></span><span></span><span></span>
+  </button>
+</header>
+
+<div class="crumb" id="crumb">~/desk $ whoami</div>
+
+<div class="scroll-progress" id="scrollDots" aria-hidden="true">
+  <button data-idx="0" class="active" aria-label="Home"></button>
+  <button data-idx="1" aria-label="About"></button>
+  <button data-idx="2" aria-label="Skills"></button>
+  <button data-idx="3" aria-label="Projects"></button>
+  <button data-idx="4" aria-label="Experience"></button>
+  <button data-idx="5" aria-label="Contact"></button>
+</div>
+
+<div class="home-intro" id="homeIntro">
+  <div class="eyebrow">~/desk $ whoami</div>
+  <h1>Alex Rivera —<br>Software <span>Developer.</span></h1>
+  <p>I build fast, dependable web products end to end. Scroll to walk around my desk — about is on the tower's side panel, skills / projects / experience live on the monitor, and you'll find contact printed on the mug.</p>
+  <div class="cta-row">
+    <a class="btn btn-primary" href="#projects" data-target="projects">view projects</a>
+    <a class="btn btn-ghost" href="#contact" data-target="contact">say hello</a>
+  </div>
+</div>
+
+<div class="scroll-hint" id="scrollHint"><span>scroll to explore</span><span class="chev"></span></div>
+
+<footer class="credit">© 2026 Alex Rivera — desk scene built with Three.js</footer>
+
+<!-- Invisible scroll track. Real, minimal, accessible copy lives here for
+     screen readers / SEO; the visual content is rendered on the 3D objects. -->
+<div class="scroll-track">
+  <section id="home" class="scroll-stop"><p class="sr-only">Alex Rivera, software developer. Scroll to explore an interactive 3D desk.</p></section>
+  <section id="about" class="scroll-stop"><p class="sr-only">About: six plus years building software, forty plus projects shipped, twelve open-source contributions, three teams mentored.</p></section>
+  <section id="skills" class="scroll-stop"><p class="sr-only">Skills: TypeScript, JavaScript, Python, Go, SQL, React, Next.js, Vue, Tailwind CSS, Three.js, Node.js, PostgreSQL, Redis, Docker, AWS, CI/CD, Git, Figma, Linear, Vitest, Playwright.</p></section>
+  <section id="projects" class="scroll-stop"><p class="sr-only">Projects: Ledgerly, a shared expense tracker. Hookline, a webhook fixture CLI. Deskscape, the Three.js library behind this site.</p></section>
+  <section id="experience" class="scroll-stop"><p class="sr-only">Experience: Senior Software Engineer at Northwind Software, 2023 to present. Software Engineer at Fieldstone Labs, 2021 to 2023. Junior Developer at Brightloop Studio, 2019 to 2021.</p></section>
+  <section id="contact" class="scroll-stop"><p class="sr-only">Contact: hello at alexrivera dot dev, github.com/alexrivera, linkedin.com/in/alexrivera.</p></section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     CONTENT DATA
+  ========================================================= */
+  var ABOUT = {
+    heading:'whoami',
+    bio:[
+      "I'm a software developer who enjoys the unglamorous parts of the job as much as the shiny ones — schema design, CI pipelines, the moment a flaky test finally goes green.",
+      "Outside client work I keep a small home lab running, contribute to open-source tools, and I'm slowly automating everything on this desk."
+    ],
+    stats:[
+      {n:'6+',l:'years building software'},
+      {n:'40+',l:'projects shipped'},
+      {n:'12',l:'open-source contributions'},
+      {n:'3',l:'teams mentored'}
+    ]
+  };
+
+  var SKILLS = [
+    {group:'languages', items:['TypeScript','JavaScript','Python','Go','SQL']},
+    {group:'frontend',  items:['React','Next.js','Vue','Tailwind CSS','Three.js']},
+    {group:'backend',   items:['Node.js','PostgreSQL','Redis','Docker','AWS']},
+    {group:'tools',     items:['Git','Figma','Linear','Vitest','Playwright']}
+  ];
+
+  var PROJECTS = [
+    {tag:'web app', title:'Ledgerly', desc:"A shared expense tracker for small teams — real-time sync, CSV import, and category budgets that stay in sync across devices.", stack:['Next.js','Postgres','tRPC']},
+    {tag:'developer tool', title:'Hookline', desc:"A CLI that turns messy webhook payloads into typed, testable fixtures, so integration tests stop breaking when an API changes shape.", stack:['Go','JSON Schema']},
+    {tag:'3d / web', title:'Deskscape', desc:"The interactive desk scene powering this site — a small Three.js toolkit for building product hero sections without a game engine.", stack:['Three.js','WebGL']}
+  ];
+
+  var EXPERIENCE = [
+    {period:'2023 — present', title:'Senior Software Engineer', company:'Northwind Software', desc:'Own the core billing platform end to end; led the migration from a monolith to modular services with zero customer-facing downtime.', bullets:['Cut p95 API latency by 38% through query and caching work','Mentored two engineers through their first on-call rotations']},
+    {period:'2021 — 2023', title:'Software Engineer', company:'Fieldstone Labs', desc:'Built customer-facing dashboards and internal tooling for a data analytics product used by 200+ enterprise accounts.', bullets:['Shipped a self-serve report builder that replaced a manual, ticket-based process']},
+    {period:'2019 — 2021', title:'Junior Developer', company:'Brightloop Studio', desc:'Started on a small agency team building marketing sites and storefronts for clients across retail and hospitality.', bullets:['Rebuilt the team\'s starter kit, cutting new project setup from a day to an hour']}
+  ];
+
+  var CONTACT = {
+    email:'hello@alexrivera.dev',
+    github:'github.com/alexrivera',
+    linkedin:'linkedin.com/in/alexrivera'
+  };
+
+  var SECTIONS = ['home','about','skills','projects','experience','contact'];
+  var ANCHOR_OF = {home:'home', about:'cpu', skills:'monitor', projects:'monitor', experience:'monitor', contact:'mug'};
+  var CRUMB_OF = {
+    home:'~/desk $ whoami',
+    about:'~/desk $ cd cpu/about',
+    skills:'~/desk $ open monitor/skills.json',
+    projects:'~/desk $ open monitor/projects',
+    experience:'~/desk $ open monitor/experience.log',
+    contact:'~/desk $ inspect mug --contact'
+  };
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* =========================================================
+     THEME (lamp switch toggles light/dark, canvases redraw)
+  ========================================================= */
+  function cssVar(name){
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+  var isLight = false;
+  function applyTheme(light){
+    isLight = light;
+    document.documentElement.classList.toggle('light', light);
+    redrawAllScreens();
+  }
+
+  /* =========================================================
+     THREE.JS SCENE SETUP
+  ========================================================= */
+  var canvas = document.getElementById('scene-canvas');
+  var renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.set(0, 3.4, 9.4);
+
+  scene.add(new THREE.AmbientLight(0x8fb0c8, 0.55));
+  var keyLight = new THREE.DirectionalLight(0xffffff, 0.9);
+  keyLight.position.set(4, 7, 5);
+  scene.add(keyLight);
+  var fillLight = new THREE.DirectionalLight(0x4ee3e8, 0.35);
+  fillLight.position.set(-5, 3, -3);
+  scene.add(fillLight);
+  var rimLight = new THREE.PointLight(0x4ee3e8, 0.6, 12);
+  rimLight.position.set(0, 3.2, -3);
+  scene.add(rimLight);
+
+  var deskGroup = new THREE.Group();
+  deskGroup.position.set(0, -0.4, 0);
+  deskGroup.rotation.set(0, -0.12, 0);
+  scene.add(deskGroup);
+
+  var BASE_ROT_Y = -0.12;
+
+  /* ---------- shared shadow blob texture ---------- */
+  function makeShadowTexture(){
+    var c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    var ctx = c.getContext('2d');
+    var g = ctx.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,'rgba(0,0,0,0.42)');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0,0,128,128);
+    return new THREE.CanvasTexture(c);
+  }
+  var shadowTex = makeShadowTexture();
+  function addShadow(x,z,scale){
+    var m = new THREE.Mesh(
+      new THREE.PlaneGeometry(scale,scale),
+      new THREE.MeshBasicMaterial({map:shadowTex, transparent:true, depthWrite:false})
+    );
+    m.rotation.x = -Math.PI/2;
+    m.position.set(x, 0.117, z);
+    deskGroup.add(m);
+    return m;
+  }
+
+  /* ---------- desk ---------- */
+  var deskTopMat = new THREE.MeshStandardMaterial({color:0x1c2530, roughness:0.55, metalness:0.12});
+  var deskTop = new THREE.Mesh(new THREE.BoxGeometry(9, 0.22, 4), deskTopMat);
+  deskTop.position.set(0, 0, 0);
+  deskGroup.add(deskTop);
+
+  var deskMat = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 3.1), new THREE.MeshStandardMaterial({color:0x14202a, roughness:0.9}));
+  deskMat.rotation.x = -Math.PI/2;
+  deskMat.position.set(0, 0.116, 0.15);
+  deskGroup.add(deskMat);
+
+  var legMat = new THREE.MeshStandardMaterial({color:0x0c1116, roughness:0.4, metalness:0.6});
+  [[-4.15,-1.75],[4.15,-1.75],[-4.15,1.75],[4.15,1.75]].forEach(function(p){
+    var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.55,10), legMat);
+    leg.position.set(p[0], -0.87, p[1]);
+    deskGroup.add(leg);
+  });
+
+  /* ---------- CPU tower + about panel ---------- */
+  var cpuGroup = new THREE.Group();
+  cpuGroup.position.set(-3.7, 1.01, -1.1);
+  deskGroup.add(cpuGroup);
+
+  var cpuBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.7, 1.8, 1.5),
+    new THREE.MeshStandardMaterial({color:0x161d24, roughness:0.5, metalness:0.35})
+  );
+  cpuGroup.add(cpuBody);
+
+  var ventMat = new THREE.MeshStandardMaterial({color:0x090c10, roughness:0.8});
+  for(var vi=0; vi<5; vi++){
+    var vent = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.01), ventMat);
+    vent.position.set(-0.05, 0.55 - vi*0.09, 0.755);
+    cpuGroup.add(vent);
+  }
+  var powerBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.02,16), new THREE.MeshStandardMaterial({color:0x0d1216, metalness:0.7, roughness:0.3}));
+  powerBtn.rotation.x = Math.PI/2;
+  powerBtn.position.set(0.28, 0.78, 0.756);
+  cpuGroup.add(powerBtn);
+  var cpuLed = new THREE.Mesh(new THREE.BoxGeometry(0.42,0.02,0.01), new THREE.MeshBasicMaterial({color:0x4ee3e8}));
+  cpuLed.position.set(0.05, -0.86, 0.756);
+  cpuGroup.add(cpuLed);
+
+  var CPU_PANEL_W = 1.3, CPU_PANEL_H = 1.62;
+  var cpuPanelCanvas = document.createElement('canvas');
+  cpuPanelCanvas.width = 720; cpuPanelCanvas.height = 900;
+  var cpuPanelCtx = cpuPanelCanvas.getContext('2d');
+  var cpuPanelTex = new THREE.CanvasTexture(cpuPanelCanvas);
+  cpuPanelTex.anisotropy = 4;
+
+  var cpuPanelFrame = new THREE.Mesh(
+    new THREE.PlaneGeometry(CPU_PANEL_W + 0.09, CPU_PANEL_H + 0.09),
+    new THREE.MeshStandardMaterial({color:0x0a0e12, roughness:0.4, metalness:0.5})
+  );
+  cpuPanelFrame.rotation.y = Math.PI/2;
+  cpuPanelFrame.position.set(0.353, 0.02, 0);
+  cpuGroup.add(cpuPanelFrame);
+
+  var cpuPanelMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(CPU_PANEL_W, CPU_PANEL_H),
+    new THREE.MeshBasicMaterial({map:cpuPanelTex})
+  );
+  cpuPanelMesh.rotation.y = Math.PI/2;
+  cpuPanelMesh.position.set(0.362, 0.02, 0);
+  cpuGroup.add(cpuPanelMesh);
+
+  addShadow(-3.7, -1.1, 1.35);
+
+  /* ---------- monitor + screen (skills / projects / experience) ---------- */
+  var monGroup = new THREE.Group();
+  monGroup.position.set(0, 0.9, -1.35);
+  deskGroup.add(monGroup);
+
+  var monStandBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.46,0.06,24), new THREE.MeshStandardMaterial({color:0x11161c, roughness:0.5, metalness:0.4}));
+  monStandBase.position.set(0,-1.0,0.55);
+  monGroup.add(monStandBase);
+  var monPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,0.9,14), new THREE.MeshStandardMaterial({color:0x161d24, roughness:0.4, metalness:0.5}));
+  monPole.position.set(0,-0.6,0.5);
+  monGroup.add(monPole);
+
+  var monBody = new THREE.Mesh(new THREE.BoxGeometry(3.1,1.85,0.09), new THREE.MeshStandardMaterial({color:0x0d1216, roughness:0.5, metalness:0.4}));
+  monGroup.add(monBody);
+
+  var SCREEN_W = 2.94, SCREEN_H = 1.78;
+  var screenCanvas = document.createElement('canvas');
+  screenCanvas.width = 1024; screenCanvas.height = 620;
+  var screenCtx = screenCanvas.getContext('2d');
+  var screenTex = new THREE.CanvasTexture(screenCanvas);
+  screenTex.anisotropy = 4;
+
+  var screenPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(SCREEN_W, SCREEN_H),
+    new THREE.MeshBasicMaterial({map:screenTex})
+  );
+  screenPlane.position.set(0, 0, 0.052);
+  monGroup.add(screenPlane);
+
+  var screenGlow = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN_W+0.14, SCREEN_H+0.14), new THREE.MeshBasicMaterial({color:0x4ee3e8, transparent:true, opacity:0.06}));
+  screenGlow.position.set(0,0,0.05);
+  monGroup.add(screenGlow);
+
+  addShadow(0, -0.55, 1.9);
+
+  /* ---------- mug + contact label ---------- */
+  var mugGroup = new THREE.Group();
+  mugGroup.position.set(2.9, 0.335, 0.95);
+  deskGroup.add(mugGroup);
+
+  var mugMat = new THREE.MeshStandardMaterial({color:0xe7ecee, roughness:0.35, metalness:0.05});
+  var mugBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.2,0.42,32), mugMat);
+  mugGroup.add(mugBody);
+  var mugRim = new THREE.Mesh(new THREE.TorusGeometry(0.24,0.012,10,32), mugMat);
+  mugRim.rotation.x = Math.PI/2;
+  mugRim.position.set(0,0.21,0);
+  mugGroup.add(mugRim);
+  var mugInside = new THREE.Mesh(new THREE.CylinderGeometry(0.225,0.19,0.02,32), new THREE.MeshStandardMaterial({color:0x2a1c14, roughness:0.9}));
+  mugInside.position.set(0,0.205,0);
+  mugGroup.add(mugInside);
+
+  var handle = new THREE.Mesh(new THREE.TorusGeometry(0.155,0.034,14,28,Math.PI*1.5), mugMat);
+  handle.rotation.y = Math.PI/2;
+  handle.rotation.z = Math.PI*0.25;
+  handle.position.set(0.205, -0.005, 0);
+  mugGroup.add(handle);
+  [0.145,-0.145].forEach(function(y){
+    var fillet = new THREE.Mesh(new THREE.SphereGeometry(0.045,10,10), mugMat);
+    fillet.position.set(0.225, y, 0);
+    mugGroup.add(fillet);
+  });
+
+  var MUG_LABEL_ARC = Math.PI*1.3;
+  var mugLabelCanvas = document.createElement('canvas');
+  mugLabelCanvas.width = 900; mugLabelCanvas.height = 340;
+  var mugLabelCtx = mugLabelCanvas.getContext('2d');
+  var mugLabelTex = new THREE.CanvasTexture(mugLabelCanvas);
+  var mugLabelMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.247,0.209,0.33,40,1,true,-MUG_LABEL_ARC/2, MUG_LABEL_ARC),
+    new THREE.MeshBasicMaterial({map:mugLabelTex, transparent:true, side:THREE.DoubleSide})
+  );
+  mugLabelMesh.position.set(0,-0.02,0);
+  mugGroup.add(mugLabelMesh);
+
+  addShadow(2.9, 0.95, 0.85);
+
+  /* ---------- keyboard ---------- */
+  var kbGroup = new THREE.Group();
+  kbGroup.position.set(-0.3, 0.155, 1.05);
+  deskGroup.add(kbGroup);
+  var kbBase = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.09,0.85), new THREE.MeshStandardMaterial({color:0x11161c, roughness:0.6}));
+  kbGroup.add(kbBase);
+  var keyMat = new THREE.MeshStandardMaterial({color:0x1c252e, roughness:0.5});
+  for(var row=0; row<4; row++){
+    for(var col=0; col<12; col++){
+      var key = new THREE.Mesh(new THREE.BoxGeometry(0.13,0.05,0.15), keyMat);
+      key.position.set(-0.935 + col*0.17, 0.07, -0.27 + row*0.18);
+      kbGroup.add(key);
+    }
+  }
+  addShadow(-0.3, 1.05, 1.55);
+
+  var mouseGroup = new THREE.Group();
+  mouseGroup.position.set(1.65, 0.16, 1.15);
+  deskGroup.add(mouseGroup);
+  var mouseBody = new THREE.Mesh(new THREE.SphereGeometry(0.16,16,12), new THREE.MeshStandardMaterial({color:0x1c252e, roughness:0.45}));
+  mouseBody.scale.set(0.75,0.55,1.05);
+  mouseGroup.add(mouseBody);
+
+  /* ---------- plant ---------- */
+  var plantGroup = new THREE.Group();
+  plantGroup.position.set(-2.6, 0.28, 1.15);
+  deskGroup.add(plantGroup);
+  var pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.17,0.32,16), new THREE.MeshStandardMaterial({color:0x2a2118, roughness:0.8}));
+  plantGroup.add(pot);
+  var leafMat = new THREE.MeshStandardMaterial({color:0x3f8f5f, roughness:0.6});
+  for(var li=0; li<6; li++){
+    var leaf = new THREE.Mesh(new THREE.ConeGeometry(0.07,0.42,6), leafMat);
+    var ang = (li/6)*Math.PI*2;
+    leaf.position.set(Math.cos(ang)*0.08, 0.42, Math.sin(ang)*0.08);
+    leaf.rotation.set((Math.random()-0.5)*0.4, ang, 0.35+Math.random()*0.15);
+    plantGroup.add(leaf);
+  }
+  addShadow(-2.6, 1.2, 0.75);
+
+  /* ---------- lamp (theme switch) ---------- */
+  var lampGroup = new THREE.Group();
+  lampGroup.position.set(2.05, 0.11, 1.15);
+  deskGroup.add(lampGroup);
+  var lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.24,0.06,20), new THREE.MeshStandardMaterial({color:0x11161c, roughness:0.4, metalness:0.5}));
+  lampGroup.add(lampBase);
+  var lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.9,10), new THREE.MeshStandardMaterial({color:0x1c252e, metalness:0.6, roughness:0.3}));
+  lampPole.position.set(0,0.45,0);
+  lampGroup.add(lampPole);
+  var lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.55,10), new THREE.MeshStandardMaterial({color:0x1c252e, metalness:0.6, roughness:0.3}));
+  lampArm.position.set(0.2,0.86,0);
+  lampArm.rotation.z = Math.PI/2.6;
+  lampGroup.add(lampArm);
+  var lampHead = new THREE.Mesh(new THREE.ConeGeometry(0.16,0.22,20,1,true), new THREE.MeshStandardMaterial({color:0x1c252e, roughness:0.4, metalness:0.5, side:THREE.DoubleSide}));
+  lampHead.position.set(0.42,0.98,0);
+  lampHead.rotation.z = Math.PI*0.92;
+  lampGroup.add(lampHead);
+  var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07,14,10), new THREE.MeshBasicMaterial({color:0xffe6b0}));
+  bulb.position.set(0.42,0.92,0);
+  lampGroup.add(bulb);
+  var lampGlow = new THREE.PointLight(0xffdca0, 0.5, 3);
+  lampGlow.position.copy(bulb.position);
+  lampGroup.add(lampGlow);
+
+  var switchMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.03,12), new THREE.MeshStandardMaterial({color:0x4ee3e8, emissive:0x1c6d70, emissiveIntensity:0.5}));
+  switchMesh.position.set(0,0.055,0.16);
+  lampGroup.add(switchMesh);
+  addShadow(2.05, 1.2, 0.95);
+
+  function toggleLamp(){ applyTheme(!isLight); }
+
+  /* =========================================================
+     CANVAS DRAWING (About / Screen / Mug label)
+  ========================================================= */
+  function rr(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+  function wrapLines(ctx,text,maxWidth){
+    var words = text.split(' '), line = '', lines = [];
+    for(var i=0;i<words.length;i++){
+      var test = line + words[i] + ' ';
+      if(ctx.measureText(test).width > maxWidth && line){ lines.push(line.trim()); line = words[i]+' '; }
+      else line = test;
+    }
+    lines.push(line.trim());
+    return lines;
+  }
+
+  function drawCpuPanel(){
+    var ctx = cpuPanelCtx, w = cpuPanelCanvas.width, h = cpuPanelCanvas.height;
+    var bg = cssVar('--panel') || '#0d141c';
+    var ink = cssVar('--ink') || '#eaf2f5';
+    var inkDim = cssVar('--ink-dim') || '#8ea3ad';
+    var cyan = cssVar('--cyan') || '#4ee3e8';
+
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = bg; ctx.fillRect(0,0,w,h);
+
+    ctx.fillStyle = cyan; ctx.font = '700 26px "Courier New", monospace';
+    ctx.fillText('ABOUT.md', 40, 62);
+    ctx.strokeStyle = 'rgba(78,227,232,0.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(40,84); ctx.lineTo(w-40,84); ctx.stroke();
+
+    ctx.fillStyle = ink; ctx.font = '700 40px Arial, sans-serif';
+    ctx.fillText('whoami', 40, 150);
+
+    ctx.font = '400 25px Arial, sans-serif'; ctx.fillStyle = inkDim;
+    var y = 200;
+    ABOUT.bio.forEach(function(p){
+      var lines = wrapLines(ctx, p, w-80);
+      lines.forEach(function(l){ ctx.fillText(l, 40, y); y += 36; });
+      y += 18;
+    });
+
+    var gx = 40, gy = y+10, gw = (w-80-24)/2, gh = 130;
+    ABOUT.stats.forEach(function(s,i){
+      var cx = gx + (i%2)*(gw+24);
+      var cy = gy + Math.floor(i/2)*(gh+22);
+      ctx.fillStyle = 'rgba(78,227,232,0.06)';
+      rr(ctx, cx, cy, gw, gh, 14); ctx.fill();
+      ctx.strokeStyle = 'rgba(78,227,232,0.28)'; ctx.lineWidth = 1.5;
+      rr(ctx, cx, cy, gw, gh, 14); ctx.stroke();
+      ctx.fillStyle = cyan; ctx.font = '700 44px Arial, sans-serif';
+      ctx.fillText(s.n, cx+20, cy+58);
+      ctx.fillStyle = inkDim; ctx.font = '400 18px Arial, sans-serif';
+      var ll = wrapLines(ctx, s.l, gw-40);
+      var ly = cy+86;
+      ll.forEach(function(t){ ctx.fillText(t, cx+20, ly); ly += 22; });
+    });
+
+    cpuPanelTex.needsUpdate = true;
+  }
+
+  function drawMugLabel(){
+    var ctx = mugLabelCtx, w = mugLabelCanvas.width, h = mugLabelCanvas.height;
+    var ink = cssVar('--ink') || '#eaf2f5';
+    var cyan = cssVar('--cyan') || '#4ee3e8';
+
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = 'rgba(10,16,22,0.88)';
+    rr(ctx, 30,20,w-60,h-40,26); ctx.fill();
+    ctx.strokeStyle = 'rgba(78,227,232,0.4)'; ctx.lineWidth = 2;
+    rr(ctx, 30,20,w-60,h-40,26); ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = cyan; ctx.font = '700 34px "Courier New", monospace';
+    ctx.fillText('CONTACT', w/2, 78);
+
+    var rows = [
+      ['mail', CONTACT.email],
+      ['git',  CONTACT.github],
+      ['in',   CONTACT.linkedin]
+    ];
+    var ry = 130;
+    rows.forEach(function(r){
+      ctx.fillStyle = cyan; ctx.font = '700 22px "Courier New", monospace';
+      ctx.fillText('['+r[0]+']', w/2 - 190, ry);
+      ctx.fillStyle = ink; ctx.font = '400 27px Arial, sans-serif';
+      ctx.fillText(r[1], w/2 + 40, ry);
+      ry += 58;
+    });
+    ctx.textAlign = 'left';
+    mugLabelTex.needsUpdate = true;
+  }
+
+  /* ---- monitor "desktop OS" screen ---- */
+  var activeApp = 'skills';
+  var lastMonitorApp = 'skills';
+  var currentProjectIndex = 0;
+  var currentExperienceIndex = 0;
+  var hotspots = [];
+
+  function drawScreen(){
+    var ctx = screenCtx, w = screenCanvas.width, h = screenCanvas.height;
+    var bg = '#0a0f14', panel = 'rgba(255,255,255,0.05)';
+    var ink = '#eaf2f5', inkDim = '#93a7b1', cyan = '#4ee3e8';
+    if(isLight){ bg = '#f4f8f9'; panel = 'rgba(10,30,35,0.05)'; ink = '#0d1a20'; inkDim = '#51686f'; cyan = '#0f9aa3'; }
+
+    hotspots = [];
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = bg; ctx.fillRect(0,0,w,h);
+
+    ctx.fillStyle = panel; ctx.fillRect(0,0,w,46);
+    ['#f2705c','#f2c05c','#5cd66f'].forEach(function(c,i){
+      ctx.beginPath(); ctx.arc(30+i*22,23,7,0,Math.PI*2); ctx.fillStyle=c; ctx.fill();
+    });
+    ctx.fillStyle = inkDim; ctx.font = '400 17px "Courier New", monospace';
+    ctx.fillText('alex@desk: ~/'+activeApp, 120, 29);
+
+    var contentTop = 60, taskbarH = 92, contentBottom = h - taskbarH;
+
+    if(activeApp === 'skills'){
+      ctx.fillStyle = ink; ctx.font = '700 34px Arial, sans-serif';
+      ctx.fillText('Skills', 46, contentTop+36);
+      var narrow = window.innerWidth < 720;
+      var cols = narrow ? 1 : 2;
+      var colW = narrow ? (w-92) : (w-92-30)/2;
+      var rowH = narrow ? 90 : 118;
+      var rowGap = narrow ? 12 : 18;
+      var groupFont = narrow ? '700 24px' : '700 19px';
+      var itemFont = narrow ? '400 21px' : '400 17px';
+      SKILLS.forEach(function(g,i){
+        var cx = 46 + (narrow?0:(i%2))*(colW+30);
+        var cy = contentTop + 60 + (narrow?i:Math.floor(i/2))*(rowH+rowGap);
+        ctx.fillStyle = panel; rr(ctx,cx,cy,colW,rowH,12); ctx.fill();
+        ctx.strokeStyle = 'rgba(78,227,232,0.25)'; ctx.lineWidth = 1;
+        rr(ctx,cx,cy,colW,rowH,12); ctx.stroke();
+        ctx.fillStyle = cyan; ctx.font = groupFont+' "Courier New", monospace';
+        ctx.fillText(g.group, cx+18, cy+ (narrow?32:30));
+        var px = cx+18, py = cy+(narrow?62:56);
+        ctx.font = itemFont+' Arial, sans-serif';
+        g.items.forEach(function(item){
+          var tw = ctx.measureText(item).width + (narrow?30:26);
+          if(px + tw > cx+colW-14){ px = cx+18; py += (narrow?38:36); }
+          ctx.fillStyle = 'rgba(78,227,232,0.14)';
+          rr(ctx, px, py-(narrow?24:21), tw, (narrow?32:28), 14); ctx.fill();
+          ctx.fillStyle = ink;
+          ctx.fillText(item, px+13, py);
+          px += tw + 8;
+        });
+      });
+    }
+
+    else if(activeApp === 'projects'){
+      var p = PROJECTS[currentProjectIndex];
+      ctx.fillStyle = ink; ctx.font = '700 34px Arial, sans-serif';
+      ctx.fillText('Projects', 46, contentTop+36);
+      ctx.fillStyle = inkDim; ctx.font = '400 18px "Courier New", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText((currentProjectIndex+1)+' / '+PROJECTS.length, w-140, contentTop+22);
+      ctx.textAlign = 'left';
+
+      var cardX=46, cardY=contentTop+58, cardW=w-92, cardH=contentBottom-cardY-6;
+      ctx.fillStyle = panel; rr(ctx,cardX,cardY,cardW,cardH,16); ctx.fill();
+      ctx.strokeStyle = 'rgba(78,227,232,0.25)'; ctx.lineWidth = 1;
+      rr(ctx,cardX,cardY,cardW,cardH,16); ctx.stroke();
+
+      ctx.font = '700 15px "Courier New", monospace';
+      var tagW = ctx.measureText(p.tag).width + 24;
+      ctx.fillStyle = 'rgba(78,227,232,0.18)';
+      rr(ctx, cardX+26, cardY+24, tagW, 30, 14); ctx.fill();
+      ctx.fillStyle = cyan; ctx.fillText(p.tag, cardX+38, cardY+44);
+
+      ctx.fillStyle = ink; ctx.font = '700 30px Arial, sans-serif';
+      ctx.fillText(p.title, cardX+26, cardY+92);
+
+      ctx.font = '400 20px Arial, sans-serif'; ctx.fillStyle = inkDim;
+      var ly = cardY+130;
+      wrapLines(ctx, p.desc, cardW-52).forEach(function(l){ ctx.fillText(l, cardX+26, ly); ly += 30; });
+
+      var sx = cardX+26, sy = cardH+cardY-46;
+      ctx.font = '400 16px "Courier New", monospace';
+      p.stack.forEach(function(s){
+        var sw = ctx.measureText(s).width + 22;
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        rr(ctx, sx, sy, sw, 30, 14); ctx.fill();
+        ctx.fillStyle = ink; ctx.fillText(s, sx+11, sy+20);
+        sx += sw + 10;
+      });
+
+      drawPager(ctx, w, contentTop, 'project-prev', 'project-next', ink);
+    }
+
+    else if(activeApp === 'experience'){
+      var e = EXPERIENCE[currentExperienceIndex];
+      ctx.fillStyle = ink; ctx.font = '700 34px Arial, sans-serif';
+      ctx.fillText('Experience', 46, contentTop+36);
+      ctx.fillStyle = inkDim; ctx.font = '400 18px "Courier New", monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText((currentExperienceIndex+1)+' / '+EXPERIENCE.length, w-140, contentTop+22);
+      ctx.textAlign = 'left';
+
+      var ecx=46, ecy=contentTop+58, ecw=w-92, ech=contentBottom-ecy-6;
+      ctx.fillStyle = panel; rr(ctx,ecx,ecy,ecw,ech,16); ctx.fill();
+      ctx.strokeStyle = 'rgba(78,227,232,0.25)'; ctx.lineWidth = 1;
+      rr(ctx,ecx,ecy,ecw,ech,16); ctx.stroke();
+
+      ctx.fillStyle = cyan; ctx.font = '700 17px "Courier New", monospace';
+      ctx.fillText(e.period, ecx+26, ecy+38);
+      ctx.fillStyle = ink; ctx.font = '700 27px Arial, sans-serif';
+      ctx.fillText(e.title, ecx+26, ecy+76);
+      ctx.fillStyle = inkDim; ctx.font = '400 19px Arial, sans-serif';
+      ctx.fillText(e.company, ecx+26, ecy+104);
+
+      var dy = ecy+140;
+      wrapLines(ctx, e.desc, ecw-52).forEach(function(l){ ctx.fillText(l, ecx+26, dy); dy += 28; });
+      dy += 10;
+      e.bullets.forEach(function(b){
+        ctx.fillStyle = cyan; ctx.font = '400 22px Arial, sans-serif'; ctx.fillText('▸', ecx+26, dy);
+        ctx.fillStyle = ink; ctx.font = '400 19px Arial, sans-serif';
+        var bl = wrapLines(ctx, b, ecw-90);
+        bl.forEach(function(l){ ctx.fillText(l, ecx+52, dy); dy += 26; });
+        dy += 6;
+      });
+
+      drawPager(ctx, w, contentTop, 'exp-prev', 'exp-next', ink);
+    }
+
+    var tbY = h - taskbarH;
+    ctx.fillStyle = panel; ctx.fillRect(0, tbY, w, taskbarH);
+    ctx.strokeStyle = 'rgba(78,227,232,0.18)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,tbY); ctx.lineTo(w,tbY); ctx.stroke();
+
+    var tabs = [['skills','Skills'],['projects','Projects'],['experience','Experience']];
+    var btnW = 210, gap = 26, totalW = tabs.length*btnW + (tabs.length-1)*gap;
+    var startX = (w-totalW)/2, by = tbY + (taskbarH-52)/2;
+    tabs.forEach(function(t,i){
+      var bx = startX + i*(btnW+gap);
+      var active = activeApp === t[0];
+      ctx.fillStyle = active ? 'rgba(78,227,232,0.18)' : 'rgba(255,255,255,0.04)';
+      rr(ctx,bx,by,btnW,52,26); ctx.fill();
+      ctx.strokeStyle = active ? cyan : 'rgba(255,255,255,0.12)'; ctx.lineWidth = active?2:1;
+      rr(ctx,bx,by,btnW,52,26); ctx.stroke();
+      ctx.fillStyle = active ? cyan : ink;
+      ctx.font = (active?'700 ':'400 ')+'19px "Courier New", monospace';
+      ctx.textAlign='center';
+      ctx.fillText(t[1], bx+btnW/2, by+33);
+      ctx.textAlign='left';
+      hotspots.push({x:bx,y:by,w:btnW,h:52,action:'tab',app:t[0]});
+    });
+
+    screenTex.needsUpdate = true;
+  }
+
+  function drawPager(ctx, canvasW, contentTop, prevAction, nextAction, ink){
+    // compact prev/next pair, top-right, clear of body content
+    var btnY = contentTop - 4, btnSize = 34;
+    var nextX = canvasW - 46 - btnSize, prevX = nextX - btnSize - 10;
+    [['◀', prevX, prevAction], ['▶', nextX, nextAction]].forEach(function(a){
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      rr(ctx, a[1], btnY, btnSize, btnSize, 17); ctx.fill();
+      ctx.strokeStyle = 'rgba(78,227,232,0.35)'; ctx.lineWidth = 1;
+      rr(ctx, a[1], btnY, btnSize, btnSize, 17); ctx.stroke();
+      ctx.fillStyle = ink; ctx.font = '400 15px Arial, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(a[0], a[1] + btnSize/2, btnY + btnSize/2 + 5);
+      ctx.textAlign = 'left';
+      hotspots.push({x:a[1], y:btnY, w:btnSize, h:btnSize, action:a[2]});
+    });
+  }
+
+  function redrawAllScreens(){
+    drawCpuPanel();
+    drawMugLabel();
+    drawScreen();
+  }
+  redrawAllScreens();
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(redrawAllScreens); }
+
+  /* =========================================================
+     SCROLL-DRIVEN CAMERA
+  ========================================================= */
+  var sectionEls = SECTIONS.map(function(id){ return document.getElementById(id); });
+  var breakpoints = [];
+  function recomputeBreakpoints(){
+    breakpoints = sectionEls.map(function(el){ return el.offsetTop; });
+  }
+
+  function worldPos(obj){ var v = new THREE.Vector3(); obj.getWorldPosition(v); return v; }
+
+  function distanceToFit(width, height, fovDeg, aspect, margin, preferHeightOnPortrait){
+    var vFov = fovDeg * Math.PI/180;
+    var distH = (height/2) / Math.tan(vFov/2);
+    if(preferHeightOnPortrait && aspect < 0.9){
+      return distH * (margin||1.12);
+    }
+    var hFov = 2*Math.atan(Math.tan(vFov/2)*aspect);
+    var distW = (width/2) / Math.tan(hFov/2);
+    return Math.max(distH, distW) * (margin||1.12);
+  }
+
+  var q = new THREE.Quaternion();
+  function localDirToWorld(x,y,z){
+    deskGroup.getWorldQuaternion(q);
+    return new THREE.Vector3(x,y,z).applyQuaternion(q).normalize();
+  }
+
+  function computeAnchorCamera(name){
+    var aspect = camera.aspect;
+    if(name === 'home'){
+      var narrow = window.innerWidth < 720;
+      var fillH = narrow ? 14.5 : 9.4;
+      var fillY = narrow ? 5.6 : 3.4;
+      var lookY = narrow ? 0.2 : 1.25;
+      return {pos:new THREE.Vector3(0,fillY,fillH), look:new THREE.Vector3(0,lookY,-0.2)};
+    }
+    deskGroup.rotation.set(0, BASE_ROT_Y, 0);
+    deskGroup.updateMatrixWorld(true);
+
+    if(name === 'cpu'){
+      var wp = worldPos(cpuPanelMesh);
+      var dist = distanceToFit(CPU_PANEL_W, CPU_PANEL_H, camera.fov, aspect, 1.18);
+      var dir = localDirToWorld(1, 0.12, 0.28);
+      return {pos: wp.clone().add(dir.multiplyScalar(dist)), look: wp.clone()};
+    }
+    if(name === 'monitor'){
+      var wp2 = worldPos(screenPlane);
+      var dist2 = distanceToFit(SCREEN_W, SCREEN_H, camera.fov, aspect, 1.16);
+      var dir2 = localDirToWorld(0, 0.06, 1);
+      return {pos: wp2.clone().add(dir2.multiplyScalar(dist2)), look: wp2.clone()};
+    }
+    if(name === 'mug'){
+      var wp3 = worldPos(mugLabelMesh);
+      var dist3 = distanceToFit(0.62, 0.34, camera.fov, aspect, 1.65);
+      var dir3 = localDirToWorld(0.6, 0.18, 0.85);
+      return {pos: wp3.clone().add(dir3.multiplyScalar(dist3)), look: wp3.clone()};
+    }
+  }
+
+  var anchorCache = {};
+  function refreshAnchors(){
+    anchorCache = {
+      home: computeAnchorCamera('home'),
+      cpu: computeAnchorCamera('cpu'),
+      monitor: computeAnchorCamera('monitor'),
+      mug: computeAnchorCamera('mug')
+    };
+    deskGroup.rotation.set(0, BASE_ROT_Y, 0);
+  }
+
+  var camPositions = [];
+  function refreshSectionCams(){
+    refreshAnchors();
+    camPositions = SECTIONS.map(function(s){ return anchorCache[ANCHOR_OF[s]]; });
+  }
+
+  function easeInOutCubic(t){ return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }
+
+  var activeIdx = 0;
+  var tmpPos = new THREE.Vector3(), tmpLook = new THREE.Vector3();
+
+  function onSectionChange(idx){
+    activeIdx = idx;
+    var name = SECTIONS[idx];
+    if(['skills','projects','experience'].indexOf(name) !== -1){
+      activeApp = name; lastMonitorApp = name; drawScreen();
+    }
+    document.getElementById('crumb').textContent = CRUMB_OF[name];
+    document.getElementById('crumb').classList.toggle('hidden', name === 'home');
+    document.querySelectorAll('nav.links a[data-target]').forEach(function(a){
+      a.classList.toggle('active', a.dataset.target === name);
+    });
+    document.querySelectorAll('.scroll-progress button').forEach(function(b){
+      b.classList.toggle('active', parseInt(b.dataset.idx,10) === idx);
+    });
+    document.getElementById('homeIntro').classList.toggle('hidden', name !== 'home');
+    document.getElementById('scrollHint').classList.toggle('hidden', name !== 'home');
+  }
+
+  function updateCameraFromScroll(){
+    if(!camPositions.length) return;
+    var maxScroll = breakpoints[breakpoints.length-1] || 1;
+    var scrollY = window.scrollY || window.pageYOffset;
+    var progress = maxScroll > 0 ? Math.min(1, Math.max(0, scrollY / maxScroll)) : 0;
+    var segF = progress * (SECTIONS.length - 1);
+    var idx = Math.min(SECTIONS.length - 2, Math.floor(segF));
+    var t = segF - idx;
+    var a = camPositions[idx], b = camPositions[idx+1];
+
+    tmpPos.lerpVectors(a.pos, b.pos, easeInOutCubic(t));
+    tmpLook.lerpVectors(a.look, b.look, easeInOutCubic(t));
+    camera.position.copy(tmpPos);
+    camera.lookAt(tmpLook);
+
+    var nearestIdx = Math.round(segF);
+    if(nearestIdx !== activeIdx){ onSectionChange(nearestIdx); }
+  }
+
+  var scrollTicking = false;
+  window.addEventListener('scroll', function(){
+    if(!scrollTicking){
+      requestAnimationFrame(function(){ updateCameraFromScroll(); scrollTicking = false; });
+      scrollTicking = true;
+    }
+  }, {passive:true});
+
+  function scrollToSection(idx){
+    var el = sectionEls[idx];
+    if(el) el.scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'});
+  }
+
+  document.querySelectorAll('[data-target]').forEach(function(el){
+    el.addEventListener('click', function(e){
+      e.preventDefault();
+      var idx = SECTIONS.indexOf(el.dataset.target);
+      if(idx !== -1) scrollToSection(idx);
+      document.getElementById('navLinks').classList.remove('open');
+      menuBtn.setAttribute('aria-expanded','false');
+    });
+  });
+  document.getElementById('logoHome').addEventListener('click', function(){ scrollToSection(0); });
+  document.querySelectorAll('.scroll-progress button').forEach(function(b){
+    b.addEventListener('click', function(){ scrollToSection(parseInt(b.dataset.idx,10)); });
+  });
+  window.addEventListener('keydown', function(e){ if(e.key === 'Escape') scrollToSection(0); });
+
+  var menuBtn = document.getElementById('menuBtn');
+  menuBtn.addEventListener('click', function(){
+    var open = document.getElementById('navLinks').classList.toggle('open');
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  /* =========================================================
+     RAYCASTING: lamp switch, object taps, screen hotspots
+  ========================================================= */
+  var raycaster = new THREE.Raycaster();
+  var pointer = new THREE.Vector2();
+
+  function setPointerFromEvent(clientX, clientY){
+    var rect = canvas.getBoundingClientRect();
+    pointer.x = ((clientX-rect.left)/rect.width)*2 - 1;
+    pointer.y = -((clientY-rect.top)/rect.height)*2 + 1;
+  }
+
+  function handleHotspot(spot){
+    if(spot.action === 'tab'){
+      var idx = SECTIONS.indexOf(spot.app);
+      if(idx !== -1) scrollToSection(idx);
+    } else if(spot.action === 'project-prev'){
+      currentProjectIndex = (currentProjectIndex-1+PROJECTS.length)%PROJECTS.length; drawScreen();
+    } else if(spot.action === 'project-next'){
+      currentProjectIndex = (currentProjectIndex+1)%PROJECTS.length; drawScreen();
+    } else if(spot.action === 'exp-prev'){
+      currentExperienceIndex = (currentExperienceIndex-1+EXPERIENCE.length)%EXPERIENCE.length; drawScreen();
+    } else if(spot.action === 'exp-next'){
+      currentExperienceIndex = (currentExperienceIndex+1)%EXPERIENCE.length; drawScreen();
+    }
+  }
+
+  function onPick(clientX, clientY){
+    setPointerFromEvent(clientX, clientY);
+    raycaster.setFromCamera(pointer, camera);
+
+    var lampHit = raycaster.intersectObject(switchMesh)[0];
+    if(lampHit){ toggleLamp(); return; }
+
+    var monitorSectionNames = ['skills','projects','experience'];
+    if(monitorSectionNames.indexOf(SECTIONS[activeIdx]) !== -1){
+      var sHit = raycaster.intersectObject(screenPlane)[0];
+      if(sHit && sHit.uv){
+        var px = sHit.uv.x * screenCanvas.width;
+        var py = (1 - sHit.uv.y) * screenCanvas.height;
+        var spot = hotspots.filter(function(h){
+          return px>=h.x && px<=h.x+h.w && py>=h.y && py<=h.y+h.h;
+        })[0];
+        if(spot){ handleHotspot(spot); return; }
+      }
+    }
+
+    var navHit = raycaster.intersectObjects([cpuBody, screenPlane, mugBody], true)[0];
+    if(navHit){
+      if(navHit.object === cpuBody) scrollToSection(SECTIONS.indexOf('about'));
+      else if(navHit.object === screenPlane) scrollToSection(SECTIONS.indexOf(lastMonitorApp));
+      else if(navHit.object === mugBody) scrollToSection(SECTIONS.indexOf('contact'));
+    }
+  }
+
+  canvas.addEventListener('click', function(e){ onPick(e.clientX, e.clientY); });
+  canvas.addEventListener('touchend', function(e){
+    if(e.changedTouches && e.changedTouches[0]){
+      onPick(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    }
+  }, {passive:true});
+
+  canvas.addEventListener('mousemove', function(e){
+    setPointerFromEvent(e.clientX, e.clientY);
+    raycaster.setFromCamera(pointer, camera);
+    var hit = raycaster.intersectObjects([switchMesh, cpuBody, screenPlane, mugBody], true)[0];
+    canvas.style.cursor = hit ? 'pointer' : 'default';
+  });
+
+  var targetRotY = BASE_ROT_Y, targetRotX = 0, curRotY = BASE_ROT_Y, curRotX = 0;
+  window.addEventListener('mousemove', function(e){
+    if(activeIdx !== 0) return;
+    var nx = (e.clientX/window.innerWidth)*2-1;
+    var ny = (e.clientY/window.innerHeight)*2-1;
+    targetRotY = BASE_ROT_Y + nx*0.3;
+    targetRotX = ny*0.05;
+  });
+
+  /* =========================================================
+     RESIZE
+  ========================================================= */
+  function onResize(){
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    recomputeBreakpoints();
+    refreshSectionCams();
+    updateCameraFromScroll();
+  }
+  var resizeTimer;
+  window.addEventListener('resize', function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(onResize, 120);
+  });
+  window.addEventListener('orientationchange', onResize);
+
+  /* =========================================================
+     RENDER LOOP
+  ========================================================= */
+  var clock = new THREE.Clock();
+  function animate(){
+    requestAnimationFrame(animate);
+    var t = clock.getElapsedTime();
+
+    if(activeIdx === 0){
+      curRotY += (targetRotY - curRotY)*0.05;
+      curRotX += (targetRotX - curRotX)*0.05;
+      deskGroup.rotation.set(curRotX, curRotY + Math.sin(t*0.15)*0.015, 0);
+    }
+
+    bulb.material.color.setHex(isLight ? 0xcfd9dc : 0xffe6b0);
+    lampGlow.intensity = isLight ? 0.15 : 0.5 + Math.sin(t*2)*0.03;
+    cpuLed.material.color.setHex(isLight ? 0x0f9aa3 : 0x4ee3e8);
+
+    renderer.render(scene, camera);
+  }
+
+  /* =========================================================
+     INIT
+  ========================================================= */
+  function init(){
+    recomputeBreakpoints();
+    refreshSectionCams();
+    updateCameraFromScroll();
+    onSectionChange(0);
+    animate();
+    setTimeout(function(){
+      document.getElementById('loadingScreen').classList.add('done');
+    }, 350);
+  }
+
+  if(document.readyState === 'complete'){ init(); }
+  else { window.addEventListener('load', init); }
+
+})();
+</script>
+</body>
+</html>
